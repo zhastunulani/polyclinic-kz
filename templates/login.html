@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Жүйеге кіру | Поликлиника{% endblock %}
+{% block auth_content %}
+<main class="login-layout">
+  <section class="login-panel" aria-labelledby="login-title">
+    <div class="login-brand"><span class="brand-mark large"><i data-lucide="heart-pulse"></i></span><span>Поликлиника</span></div>
+    <div class="login-heading">
+      <h1 id="login-title">Жүйеге кіру</h1>
+      <p>Жеке кабинетіңізге өту үшін деректерді енгізіңіз.</p>
+    </div>
+    <form method="post" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Логин<input name="username" autocomplete="username" required autofocus></label>
+      <label>Құпиясөз<input type="password" name="password" autocomplete="current-password" required></label>
+      <button class="button primary full" type="submit"><i data-lucide="log-in"></i><span>Кіру</span></button>
+    </form>
+    <div class="demo-access">
+      <strong>Демонстрациялық аккаунттар</strong>
+      <code>basdariger / Admin123!</code>
+      <code>dariger / Doctor123!</code>
+      <code>pacient / Patient123!</code>
+    </div>
+  </section>
+  <section class="login-context" aria-label="Жүйе мүмкіндіктері">
+    <div>
+      <span class="eyebrow">Медициналық ақпараттық жүйе</span>
+      <h2>Қабылдауларды бір жерден басқарыңыз</h2>
+      <p>Дәрігер кестесі, пациент жазбалары, бөлімдер мен қызметкерлер туралы өзекті ақпарат.</p>
+    </div>
+    <div class="context-stats">
+      <span><strong>3</strong><small>қолжетімді рөл</small></span>
+      <span><strong>24/7</strong><small>деректерге қолжетімділік</small></span>
+    </div>
+  </section>
+</main>
+{% endblock %}

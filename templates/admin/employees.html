@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Қызметкерлер | Поликлиника{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><span class="eyebrow">Кадрлық құрам</span><h1>Қызметкерлер</h1><p>Дәрігерлер мен басқа қызметкерлерді басқару.</p></div>
+  <button class="button primary" type="button" data-dialog-open="employee-dialog"><i data-lucide="user-plus"></i><span>Қызметкер қосу</span></button>
+</div>
+<section class="section-block">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Қызметкер</th><th>Лауазымы</th><th>Бөлім</th><th>Байланыс</th><th>Күйі</th><th><span class="sr-only">Әрекет</span></th></tr></thead>
+      <tbody>
+      {% for employee in employees %}
+        <tr>
+          <td><strong>{{ employee.full_name }}</strong>{% if employee.specialty_name %}<small class="cell-note">{{ employee.specialty_name }}</small>{% endif %}</td>
+          <td>{{ employee.job_title }}</td><td>{{ employee.department_name }}</td>
+          <td>{{ employee.phone }}{% if employee.email %}<small class="cell-note">{{ employee.email }}</small>{% endif %}</td>
+          <td><span class="status {{ 'active' if employee.active else 'inactive' }}">{{ 'Белсенді' if employee.active else 'Белсенді емес' }}</span></td>
+          <td class="actions-cell"><form method="post" action="{{ url_for('admin_employee_toggle', employee_id=employee.employee_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="icon-button" type="submit" title="Күйін өзгерту" aria-label="Күйін өзгерту"><i data-lucide="power"></i></button></form></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<dialog id="employee-dialog">
+  <form method="post" action="{{ url_for('admin_employee_new') }}" class="dialog-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="dialog-heading"><div><h2>Жаңа қызметкер</h2><p>Міндетті деректерді толтырыңыз.</p></div><button class="icon-button" type="button" data-dialog-close title="Жабу" aria-label="Жабу"><i data-lucide="x"></i></button></div>
+    <div class="form-grid">
+      <label class="span-2">Аты-жөні<input name="full_name" required></label>
+      <label>Лауазымы<input name="job_title" required></label>
+      <label>Бөлім<select name="department_id" required><option value="">Таңдаңыз</option>{% for item in departments %}<option value="{{ item.department_id }}">{{ item.department_name }}</option>{% endfor %}</select></label>
+      <label>Телефон<input name="phone" required></label><label>Email<input type="email" name="email"></label>
+      <label>Жұмысқа кірген күні<input type="date" name="hire_date" required></label>
+      <label>Дәрігер мамандығы<select name="specialty_id"><option value="">Дәрігер емес</option>{% for item in specialties %}<option value="{{ item.specialty_id }}">{{ item.specialty_name }}</option>{% endfor %}</select></label>
+      <label>Кабинет<input name="room_number" placeholder="Дәрігер үшін"></label>
+    </div>
+    <div class="dialog-actions"><button class="button secondary" type="button" data-dialog-close>Болдырмау</button><button class="button primary" type="submit">Сақтау</button></div>
+  </form>
+</dialog>
+{% endblock %}

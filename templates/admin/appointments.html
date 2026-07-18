@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Барлық қабылдаулар | Поликлиника{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">Жалпы кесте</span><h1>Қабылдаулар</h1><p>Барлық дәрігер мен пациент жазбалары.</p></div></div>
+<section class="section-block"><div class="table-wrap"><table>
+  <thead><tr><th>Күні мен уақыты</th><th>Пациент</th><th>Дәрігер</th><th>Себебі</th><th>Күйі</th><th>Әрекет</th></tr></thead>
+  <tbody>{% for item in appointments %}<tr><td>{{ item.appointment_date.strftime('%d.%m.%Y %H:%M') }}</td><td>{{ item.patient_name }}</td><td><strong>{{ item.doctor_name }}</strong><small class="cell-note">{{ item.specialty_name }}</small></td><td>{{ item.reason }}</td><td><span class="status {{ item.status }}">{{ status_labels[item.status] }}</span></td><td>{% if item.status in ('scheduled','confirmed') %}<details class="action-menu"><summary class="icon-button" title="Әрекеттер"><i data-lucide="more-horizontal"></i></summary><div class="action-popover"><form method="post" action="{{ url_for('admin_appointment_action', appointment_id=item.appointment_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button name="action" value="confirm">Растау</button><button name="action" value="complete">Аяқтау</button><button name="action" value="no_show">Келмеді</button><button class="danger-text" name="action" value="cancel">Болдырмау</button><label>Жаңа уақыт<input type="datetime-local" name="new_date" step="3600"></label><button name="action" value="reschedule">Ауыстыру</button></form></div></details>{% else %}—{% endif %}</td></tr>{% endfor %}</tbody>
+</table></div></section>
+{% endblock %}

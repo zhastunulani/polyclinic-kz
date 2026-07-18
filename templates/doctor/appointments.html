@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Менің қабылдауларым | Поликлиника{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">Дәрігер кабинеті</span><h1>Менің қабылдауларым</h1><p>Пациент жазбаларын растау және басқару.</p></div></div>
+<form method="get" class="filter-bar">
+  <label>Күйі<select name="status"><option value="active" {% if selected_status=='active' %}selected{% endif %}>Белсенді</option>{% for value,label in status_labels.items() %}<option value="{{ value }}" {% if selected_status==value %}selected{% endif %}>{{ label }}</option>{% endfor %}<option value="all" {% if selected_status=='all' %}selected{% endif %}>Барлығы</option></select></label>
+  <label>Күні<input type="date" name="date" value="{{ selected_date }}"></label>
+  <button class="button secondary" type="submit"><i data-lucide="filter"></i><span>Сүзу</span></button>
+  <a class="icon-button" href="{{ url_for('doctor_appointments') }}" title="Сүзгіні тазарту"><i data-lucide="rotate-ccw"></i></a>
+</form>
+<section class="appointment-list">
+{% for item in appointments %}
+  <article class="appointment-row">
+    <div class="appointment-time"><strong>{{ item.appointment_date.strftime('%H:%M') }}</strong><span>{{ item.appointment_date.strftime('%d.%m.%Y') }}</span></div>
+    <div class="appointment-person"><span class="avatar">{{ item.patient_name[:1] }}</span><div><strong>{{ item.patient_name }}</strong><span>{{ item.phone }} · {{ item.birth_date.strftime('%d.%m.%Y') }}</span></div></div>
+    <div class="appointment-reason"><span>Шағым</span><strong>{{ item.reason }}</strong>{% if item.diagnosis_name %}<small>{{ item.diagnosis_name }}</small>{% endif %}</div>
+    <span class="status {{ item.status }}">{{ status_labels[item.status] }}</span>
+    {% if item.status in ('scheduled','confirmed') %}
+    <details class="action-menu"><summary class="icon-button" title="Әрекеттер"><i data-lucide="more-horizontal"></i></summary><div class="action-popover"><form method="post" action="{{ url_for('doctor_appointment_action', appointment_id=item.appointment_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% if item.status=='scheduled' %}<button name="action" value="confirm">Қабылдауды растау</button>{% endif %}<button name="action" value="complete">Қабылдауды аяқтау</button><button name="action" value="no_show">Пациент келмеді</button><button class="danger-text" name="action" value="cancel">Болдырмау</button><label>Жаңа уақыт<input type="datetime-local" name="new_date" step="3600"></label><button name="action" value="reschedule">Жаңа уақытқа ауыстыру</button></form></div></details>
+    {% endif %}
+  </article>
+{% else %}<div class="empty-state"><i data-lucide="calendar-x"></i><h2>Қабылдаулар табылмады</h2><p>Сүзгіні өзгертіп көріңіз.</p></div>{% endfor %}
+</section>
+{% endblock %}

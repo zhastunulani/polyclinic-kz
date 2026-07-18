@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Менің жазбаларым | Поликлиника{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">Пациент кабинеті</span><h1>Менің жазбаларым</h1><p>Алдағы қабылдаулар мен медициналық тарих.</p></div><a class="button primary" href="{{ url_for('patient_doctors') }}"><i data-lucide="calendar-plus"></i><span>Қабылдауға жазылу</span></a></div>
+<section class="appointment-list patient-view">
+{% for item in appointments %}
+  <article class="appointment-row">
+    <div class="appointment-time"><strong>{{ item.appointment_date.strftime('%H:%M') }}</strong><span>{{ item.appointment_date.strftime('%d.%m.%Y') }}</span></div>
+    <div class="appointment-person"><span class="avatar"><i data-lucide="stethoscope"></i></span><div><strong>{{ item.doctor_name }}</strong><span>{{ item.specialty_name }} · {{ item.room_number }} кабинет</span></div></div>
+    <div class="appointment-reason"><span>Шағым</span><strong>{{ item.reason }}</strong>{% if item.diagnosis_name %}<small>Диагноз: {{ item.diagnosis_name }}</small>{% endif %}</div>
+    <span class="status {{ item.status }}">{{ status_labels[item.status] }}</span>
+    {% if item.status in ('scheduled','confirmed') %}<form method="post" action="{{ url_for('patient_appointment_cancel', appointment_id=item.appointment_id) }}" data-confirm="Қабылдауды болдырмау керек пе?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="icon-button danger" title="Болдырмау"><i data-lucide="x"></i></button></form>{% endif %}
+  </article>
+{% else %}<div class="empty-state"><i data-lucide="clipboard-x"></i><h2>Жазбалар әлі жоқ</h2><p>Қолжетімді дәрігер мен уақытты таңдаңыз.</p><a class="button primary" href="{{ url_for('patient_doctors') }}">Қабылдауға жазылу</a></div>{% endfor %}
+</section>
+{% endblock %}

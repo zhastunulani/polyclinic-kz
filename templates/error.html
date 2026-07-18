@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} | Поликлиника{% endblock %}
+{% block content %}
+<div class="empty-state error-state">
+  <span>{{ code }}</span>
+  <h1>{{ message }}</h1>
+  <a class="button primary" href="{{ url_for('dashboard') }}"><i data-lucide="arrow-left"></i><span>Басты бетке қайту</span></a>
+</div>
+{% endblock %}

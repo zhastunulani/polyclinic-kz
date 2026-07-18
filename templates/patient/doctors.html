@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Қабылдауға жазылу | Поликлиника{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">Жаңа жазба</span><h1>Дәрігер мен уақытты таңдаңыз</h1><p>Тек бос қабылдау уақыттары көрсетіледі.</p></div></div>
+<form method="get" class="filter-bar">
+  <label>Мамандық<select name="specialty_id"><option value="">Барлық мамандық</option>{% for item in specialties %}<option value="{{ item.specialty_id }}" {% if specialty_id==item.specialty_id %}selected{% endif %}>{{ item.specialty_name }}</option>{% endfor %}</select></label>
+  <label>Қабылдау күні<input type="date" name="date" min="{{ today.isoformat() }}" value="{{ selected_date }}" required></label>
+  <button class="button secondary" type="submit"><i data-lucide="search"></i><span>Бос уақытты табу</span></button>
+</form>
+<section class="doctor-list">
+{% for doctor in doctors %}
+  <article class="doctor-row">
+    <div class="doctor-identity"><span class="avatar large-avatar">{{ doctor.doctor_name[:1] }}</span><div><strong>{{ doctor.doctor_name }}</strong><span>{{ doctor.specialty_name }}</span><small>{{ doctor.department_name or 'Бөлім көрсетілмеген' }} · {{ doctor.room_number }} кабинет</small></div></div>
+    <div class="slot-list">
+      {% for slot in doctor.slots %}<button class="slot" type="button" data-dialog-open="booking-dialog" data-doctor-id="{{ doctor.doctor_id }}" data-doctor-name="{{ doctor.doctor_name }}" data-slot="{{ slot.isoformat(timespec='minutes') }}">{{ slot.strftime('%H:%M') }}</button>{% else %}<span class="no-slots">Бұл күнге бос уақыт жоқ</span>{% endfor %}
+    </div>
+  </article>
+{% else %}<div class="empty-state"><i data-lucide="user-x"></i><h2>Дәрігер табылмады</h2><p>Басқа мамандықты таңдаңыз.</p></div>{% endfor %}
+</section>
+<dialog id="booking-dialog"><form method="post" action="{{ url_for('patient_appointment_new') }}" class="dialog-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="doctor_id" data-booking-doctor><input type="hidden" name="appointment_date" data-booking-slot><div class="dialog-heading"><div><h2>Қабылдауды растау</h2><p data-booking-summary></p></div><button class="icon-button" type="button" data-dialog-close title="Жабу"><i data-lucide="x"></i></button></div><label>Қабылдау себебі<textarea name="reason" rows="4" maxlength="255" placeholder="Шағымыңызды қысқаша жазыңыз" required></textarea></label><div class="dialog-actions"><button class="button secondary" type="button" data-dialog-close>Болдырмау</button><button class="button primary" type="submit">Жазылуды растау</button></div></form></dialog>
+{% endblock %}

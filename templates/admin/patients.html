@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Пациенттер | Поликлиника{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">Пациенттер базасы</span><h1>Пациенттер</h1><p>Жеке деректер, полис және қабылдау саны.</p></div></div>
+<form method="get" class="filter-bar"><label>Іздеу<input name="q" value="{{ search }}" placeholder="Аты-жөні, телефон немесе полис"></label><button class="button secondary" type="submit"><i data-lucide="search"></i><span>Іздеу</span></button>{% if search %}<a class="icon-button" href="{{ url_for('admin_patients') }}" title="Іздеуді тазарту"><i data-lucide="x"></i></a>{% endif %}</form>
+<section class="section-block"><div class="table-wrap"><table>
+  <thead><tr><th>Пациент</th><th>Туған күні</th><th>Байланыс</th><th>Полис</th><th>Қала</th><th>Қабылдау</th><th>Верификация</th><th><span class="sr-only">Әрекет</span></th></tr></thead>
+  <tbody>{% for item in patients %}<tr><td><strong>{{ item.full_name }}</strong><small class="cell-note">{{ 'Ер' if item.gender=='M' else 'Әйел' }}</small></td><td>{{ item.birth_date.strftime('%d.%m.%Y') }}</td><td>{{ item.phone }}{% if item.email %}<small class="cell-note">{{ item.email }}</small>{% endif %}</td><td>{{ item.policy_number or 'Полис жоқ' }}</td><td>{{ item.city }}</td><td>{{ item.appointment_count }}</td><td><span class="status {{ 'active' if item.verified else 'inactive' }}">{{ 'Расталған' if item.verified else 'Расталмаған' }}</span></td><td class="actions-cell"><form method="post" action="{{ url_for('admin_patient_verify', patient_id=item.patient_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="icon-button" type="submit" title="Верификацияны өзгерту"><i data-lucide="badge-check"></i></button></form></td></tr>{% else %}<tr><td colspan="8" class="empty-cell">Пациент табылмады.</td></tr>{% endfor %}</tbody>
+</table></div></section>
+{% endblock %}

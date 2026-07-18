@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Поликлиника{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body class="{% if not session.get('user_id') %}auth-page{% endif %}">
+  {% if session.get('user_id') %}
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="{{ url_for('dashboard') }}">
+        <span class="brand-mark"><i data-lucide="heart-pulse"></i></span>
+        <span><strong>Поликлиника</strong><small>Медициналық жүйе</small></span>
+      </a>
+
+      <nav class="nav-list" aria-label="Негізгі мәзір">
+        {% if session.role_name == 'head_doctor' %}
+          <a class="nav-item {% if request.endpoint == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}"><i data-lucide="layout-dashboard"></i><span>Басқару панелі</span></a>
+          <a class="nav-item {% if request.endpoint == 'admin_employees' %}active{% endif %}" href="{{ url_for('admin_employees') }}"><i data-lucide="users"></i><span>Қызметкерлер</span></a>
+          <a class="nav-item {% if request.endpoint == 'admin_patients' %}active{% endif %}" href="{{ url_for('admin_patients') }}"><i data-lucide="contact-round"></i><span>Пациенттер</span></a>
+          <a class="nav-item {% if request.endpoint == 'admin_departments' %}active{% endif %}" href="{{ url_for('admin_departments') }}"><i data-lucide="building-2"></i><span>Бөлімдер</span></a>
+          <a class="nav-item {% if request.endpoint == 'admin_wards' %}active{% endif %}" href="{{ url_for('admin_wards') }}"><i data-lucide="bed"></i><span>Палаталар</span></a>
+          <a class="nav-item {% if request.endpoint == 'admin_appointments' %}active{% endif %}" href="{{ url_for('admin_appointments') }}"><i data-lucide="calendar-days"></i><span>Қабылдаулар</span></a>
+          <a class="nav-item {% if request.endpoint == 'admin_reports' %}active{% endif %}" href="{{ url_for('admin_reports') }}"><i data-lucide="chart-no-axes-column"></i><span>Есептер</span></a>
+          <a class="nav-item {% if request.endpoint == 'doctor_appointments' %}active{% endif %}" href="{{ url_for('doctor_appointments') }}"><i data-lucide="stethoscope"></i><span>Менің қабылдауым</span></a>
+        {% elif session.role_name == 'doctor' %}
+          <a class="nav-item {% if request.endpoint == 'doctor_appointments' %}active{% endif %}" href="{{ url_for('doctor_appointments') }}"><i data-lucide="calendar-check"></i><span>Менің қабылдауым</span></a>
+        {% else %}
+          <a class="nav-item {% if request.endpoint == 'patient_appointments' %}active{% endif %}" href="{{ url_for('patient_appointments') }}"><i data-lucide="clipboard-list"></i><span>Менің жазбаларым</span></a>
+          <a class="nav-item {% if request.endpoint == 'patient_doctors' %}active{% endif %}" href="{{ url_for('patient_doctors') }}"><i data-lucide="calendar-plus"></i><span>Қабылдауға жазылу</span></a>
+        {% endif %}
+      </nav>
+
+      <div class="sidebar-user">
+        <span class="avatar">{{ session.full_name[:1] }}</span>
+        <span class="user-copy"><strong>{{ session.full_name }}</strong><small>{{ role_labels[session.role_name] }}</small></span>
+        <form method="post" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="icon-button" type="submit" title="Шығу" aria-label="Шығу"><i data-lucide="log-out"></i></button>
+        </form>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="mobile-header">
+        <button class="icon-button" type="button" data-sidebar-toggle title="Мәзір" aria-label="Мәзір"><i data-lucide="menu"></i></button>
+        <span>Поликлиника</span>
+      </header>
+      <div class="content-wrap">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-stack" aria-live="polite">
+              {% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+  {% else %}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}<div class="auth-flashes">{% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+    {% endwith %}
+    {% block auth_content %}{% endblock %}
+  {% endif %}
+</body>
+</html>

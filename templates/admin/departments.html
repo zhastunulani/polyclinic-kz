@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Бөлімдер | Поликлиника{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">Құрылым</span><h1>Бөлімдер</h1><p>Поликлиниканың медициналық және әкімшілік бөлімдері.</p></div><button class="button primary" type="button" data-dialog-open="department-dialog"><i data-lucide="plus"></i><span>Бөлім қосу</span></button></div>
+<section class="section-block"><div class="table-wrap"><table>
+  <thead><tr><th>Код</th><th>Бөлім атауы</th><th>Қабат</th><th>Телефон</th><th>Қызметкерлер</th><th>Палаталар</th><th>Күйі</th></tr></thead>
+  <tbody>{% for item in departments %}<tr><td><code>{{ item.department_code }}</code></td><td><strong>{{ item.department_name }}</strong>{% if item.head_doctor_name %}<small class="cell-note">Жетекші: {{ item.head_doctor_name }}</small>{% endif %}</td><td>{{ item.floor_number or '—' }}</td><td>{{ item.phone or '—' }}</td><td>{{ item.employee_count }}</td><td>{{ item.ward_count }}</td><td><span class="status {{ 'active' if item.active else 'inactive' }}">{{ 'Белсенді' if item.active else 'Белсенді емес' }}</span></td></tr>{% endfor %}</tbody>
+</table></div></section>
+<dialog id="department-dialog"><form method="post" action="{{ url_for('admin_department_new') }}" class="dialog-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="dialog-heading"><div><h2>Жаңа бөлім</h2><p>Бөлімнің негізгі деректері.</p></div><button class="icon-button" type="button" data-dialog-close title="Жабу"><i data-lucide="x"></i></button></div><div class="form-grid"><label>Код<input name="code" maxlength="20" required></label><label>Атауы<input name="name" required></label><label>Қабат<input type="number" name="floor" min="0" max="30"></label><label>Телефон<input name="phone"></label></div><div class="dialog-actions"><button class="button secondary" type="button" data-dialog-close>Болдырмау</button><button class="button primary" type="submit">Сақтау</button></div></form></dialog>
+{% endblock %}

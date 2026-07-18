@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Басқару панелі | Поликлиника{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><span class="eyebrow">Бас дәрігер кабинеті</span><h1>Басқару панелі</h1><p>Поликлиниканың бүгінгі жұмыс көрсеткіштері.</p></div>
+  <span class="date-chip"><i data-lucide="calendar"></i>{{ today.strftime('%d.%m.%Y') }}</span>
+</div>
+
+<section class="metric-grid" aria-label="Негізгі көрсеткіштер">
+  <article class="metric"><span class="metric-icon green"><i data-lucide="users"></i></span><div><strong>{{ stats.patients_count }}</strong><span>Пациенттер</span></div></article>
+  <article class="metric"><span class="metric-icon blue"><i data-lucide="stethoscope"></i></span><div><strong>{{ stats.doctors_count }}</strong><span>Белсенді дәрігер</span></div></article>
+  <article class="metric"><span class="metric-icon amber"><i data-lucide="badge-check"></i></span><div><strong>{{ stats.employees_count }}</strong><span>Қызметкерлер</span></div></article>
+  <article class="metric"><span class="metric-icon red"><i data-lucide="calendar-clock"></i></span><div><strong>{{ stats.today_count }}</strong><span>Бүгінгі қабылдау</span></div></article>
+</section>
+
+<section class="section-block">
+  <div class="section-heading"><div><h2>Алдағы қабылдаулар</h2><p>Ең жақын жоспарланған жазбалар.</p></div><a class="text-link" href="{{ url_for('admin_appointments') }}">Барлығын көру <i data-lucide="arrow-right"></i></a></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Күні мен уақыты</th><th>Пациент</th><th>Дәрігер</th><th>Күйі</th></tr></thead>
+      <tbody>
+      {% for item in upcoming %}
+        <tr><td>{{ item.appointment_date.strftime('%d.%m.%Y %H:%M') }}</td><td>{{ item.patient_name }}</td><td>{{ item.doctor_name }}</td><td><span class="status {{ item.status }}">{{ status_labels[item.status] }}</span></td></tr>
+      {% else %}<tr><td colspan="4" class="empty-cell">Алдағы қабылдаулар жоқ.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

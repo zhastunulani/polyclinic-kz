@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Есептер | Поликлиника{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">Аналитика</span><h1>Есептер</h1><p>Дәрігер жүктемесі және медициналық ұйым құрылымы.</p></div></div>
+<section class="report-grid">
+  <div class="section-block"><div class="section-heading"><div><h2>Соңғы 30 күндегі дәрігер жүктемесі</h2><p>Қабылдау және бірегей пациент саны.</p></div></div><div class="table-wrap"><table><thead><tr><th>Дәрігер</th><th>Мамандық</th><th>Қабылдау</th><th>Пациент</th></tr></thead><tbody>{% for item in busy_doctors %}<tr><td>{{ item.doctor_name }}</td><td>{{ item.specialty_name }}</td><td>{{ item.appointment_count }}</td><td>{{ item.patient_count }}</td></tr>{% endfor %}</tbody></table></div></div>
+  <div class="section-block"><div class="section-heading"><div><h2>Қабылдау күйлері</h2><p>Барлық уақыт бойынша.</p></div></div><div class="status-bars">{% for item in status_summary %}<div><span>{{ status_labels[item.status] }}</span><strong>{{ item.status_count }}</strong><progress value="{{ item.status_count }}" max="{{ status_summary|sum(attribute='status_count') }}"></progress></div>{% endfor %}</div></div>
+</section>
+<section class="section-block"><div class="section-heading"><div><h2>Бөлімдер құрылымы</h2><p>Қызметкерлер, палаталар және төсек қоры.</p></div></div><div class="table-wrap"><table><thead><tr><th>Бөлім</th><th>Қызметкерлер</th><th>Палаталар</th><th>Төсек саны</th></tr></thead><tbody>{% for item in department_summary %}<tr><td>{{ item.department_name }}</td><td>{{ item.employee_count }}</td><td>{{ item.ward_count }}</td><td>{{ item.bed_count }}</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

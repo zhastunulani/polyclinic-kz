@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.env
+server.err.log
+server.out.log
+.venv/
+.venv/
+server.out.log
+server.err.log
+docs/rendered/
