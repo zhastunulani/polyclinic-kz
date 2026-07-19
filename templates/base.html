@@ -26,6 +26,7 @@
           <a class="nav-item {% if request.endpoint == 'admin_wards' %}active{% endif %}" href="{{ url_for('admin_wards') }}"><i data-lucide="bed"></i><span>Палаталар</span></a>
           <a class="nav-item {% if request.endpoint == 'admin_appointments' %}active{% endif %}" href="{{ url_for('admin_appointments') }}"><i data-lucide="calendar-days"></i><span>Қабылдаулар</span></a>
           <a class="nav-item {% if request.endpoint == 'admin_reports' %}active{% endif %}" href="{{ url_for('admin_reports') }}"><i data-lucide="chart-no-axes-column"></i><span>Есептер</span></a>
+          <a class="nav-item {% if request.endpoint == 'admin_sql_lab' %}active{% endif %}" href="{{ url_for('admin_sql_lab') }}"><i data-lucide="database-zap"></i><span>SQL зертханасы</span></a>
           <a class="nav-item {% if request.endpoint == 'doctor_appointments' %}active{% endif %}" href="{{ url_for('doctor_appointments') }}"><i data-lucide="stethoscope"></i><span>Менің қабылдауым</span></a>
         {% elif session.role_name == 'doctor' %}
           <a class="nav-item {% if request.endpoint == 'doctor_appointments' %}active{% endif %}" href="{{ url_for('doctor_appointments') }}"><i data-lucide="calendar-check"></i><span>Менің қабылдауым</span></a>

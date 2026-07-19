@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}SQL зертханасы | Поликлиника{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">Демонстрациялық орта</span>
+    <h1>SQL сұраныстар зертханасы</h1>
+    <p>Дайын сұранысты таңдаңыз, SQL кодын қарап, нәтижесін кесте түрінде орындаңыз.</p>
+  </div>
+  <span class="date-chip"><i data-lucide="shield-check"></i> Тек SELECT</span>
+</div>
+
+<div class="sql-lab-layout">
+  <aside class="query-catalog" aria-label="SQL сұраныстар тізімі">
+    <div class="query-catalog-heading">
+      <strong>Сұраныстар</strong>
+      <span>{{ queries|length }}</span>
+    </div>
+    <div class="query-list">
+      {% for query in queries %}
+      <a class="query-item {% if query.id == selected_query.id %}active{% endif %}"
+         href="{{ url_for('admin_sql_lab', query=query.id) }}">
+        <span class="query-number">{{ "%02d"|format(loop.index) }}</span>
+        <span><strong>{{ query.title }}</strong><small>{{ query.category }}</small></span>
+        <i data-lucide="chevron-right"></i>
+      </a>
+      {% endfor %}
+    </div>
+  </aside>
+
+  <div class="sql-workspace">
+    <section class="section-block sql-editor-block">
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">{{ selected_query.category }}</span>
+          <h2>{{ selected_query.title }}</h2>
+          <p>{{ selected_query.description }}</p>
+        </div>
+      </div>
+      <div class="sql-editor-toolbar">
+        <span><i data-lucide="file-code-2"></i> SQL Server / PostgreSQL</span>
+        <span>read-only</span>
+      </div>
+      <pre class="sql-code"><code>{{ selected_query.sql.strip() }}</code></pre>
+      <form class="sql-run-bar" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="query" value="{{ selected_query.id }}">
+        <span>Дерекқор: <strong>polyclinic_db</strong></span>
+        <button class="button primary" type="submit"><i data-lucide="play"></i> Орындау</button>
+      </form>
+    </section>
+
+    <section class="section-block result-block">
+      <div class="section-heading result-heading">
+        <div>
+          <h2>Нәтиже терезесі</h2>
+          <p>Сұраныстың орындалу нәтижесі осы жерде көрсетіледі.</p>
+        </div>
+        {% if result_rows is not none %}
+        <div class="result-meta">
+          <span>{{ result_rows|length }} жол</span>
+          <span>{{ execution_ms }} ms</span>
+        </div>
+        {% endif %}
+      </div>
+
+      {% if error_message %}
+      <div class="sql-message error"><i data-lucide="circle-alert"></i><span><strong>Сұраныс қатесі</strong>{{ error_message }}</span></div>
+      {% elif result_rows is none %}
+      <div class="sql-result-placeholder">
+        <i data-lucide="terminal-square"></i>
+        <strong>Сұраныс әлі орындалмады</strong>
+        <span>Жоғарыдағы «Орындау» батырмасын басыңыз.</span>
+      </div>
+      {% elif not result_rows %}
+      <div class="sql-message empty"><i data-lucide="search-x"></i><span><strong>0 жол қайтарылды</strong>Шартқа сәйкес жазбалар табылған жоқ.</span></div>
+      {% else %}
+      <div class="table-wrap sql-result-table">
+        <table>
+          <thead><tr><th>#</th>{% for column in result_columns %}<th>{{ column }}</th>{% endfor %}</tr></thead>
+          <tbody>
+            {% for row in result_rows %}
+            <tr>
+              <td class="row-index">{{ loop.index }}</td>
+              {% for column in result_columns %}
+              <td>
+                {% set value = row[column] %}
+                {% if value is none %}<span class="null-value">NULL</span>
+                {% elif column == 'status' %}<span class="status {{ value }}">{{ status_labels.get(value, value) }}</span>
+                {% else %}{{ value }}{% endif %}
+              </td>
+              {% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

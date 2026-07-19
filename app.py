@@ -1,4 +1,5 @@
 import os
+from time import perf_counter
 from datetime import date, datetime, time, timedelta
 
 from flask import (
@@ -25,6 +26,204 @@ STATUS_LABELS = {
     "no_show": "Келмеді",
 }
 SLOT_HOURS = (9, 10, 11, 12, 14, 15, 16)
+
+SQL_LAB_QUERIES = (
+    {
+        "id": "all_doctors",
+        "title": "Барлық дәрігерлер тізімі",
+        "category": "Дәрігерлер",
+        "description": "Дәрігердің мамандығын, бөлімін, кабинетін және белсенділік күйін көрсетеді.",
+        "sql": """
+SELECT d.doctor_id, d.full_name AS doctor_name,
+       s.specialty_name, dp.department_name,
+       d.room_number, d.phone, d.active
+FROM dbo.doctors d
+JOIN dbo.specialties s ON s.specialty_id = d.specialty_id
+LEFT JOIN dbo.departments dp ON dp.department_id = d.department_id
+ORDER BY d.full_name;
+""",
+    },
+    {
+        "id": "free_doctors",
+        "title": "Алдағы уақытта бос дәрігерлер",
+        "category": "Дәрігерлер",
+        "description": "Қазіргі уақыттан кейін жоспарланған немесе расталған қабылдауы жоқ белсенді дәрігерлер.",
+        "sql": """
+SELECT d.doctor_id, d.full_name AS doctor_name,
+       s.specialty_name, d.room_number
+FROM dbo.doctors d
+JOIN dbo.specialties s ON s.specialty_id = d.specialty_id
+WHERE d.active = 1
+  AND NOT EXISTS (
+    SELECT 1
+    FROM dbo.appointments a
+    WHERE a.doctor_id = d.doctor_id
+      AND a.appointment_date >= GETDATE()
+      AND a.status IN (N'scheduled', N'confirmed')
+  )
+ORDER BY d.full_name;
+""",
+    },
+    {
+        "id": "occupied_doctors",
+        "title": "Алдағы уақытта бос емес дәрігерлер",
+        "category": "Дәрігерлер",
+        "description": "Қазіргі уақыттан кейін кемінде бір белсенді қабылдауы бар дәрігерлер және қабылдау саны.",
+        "sql": """
+SELECT d.doctor_id, d.full_name AS doctor_name,
+       s.specialty_name, COUNT(a.appointment_id) AS upcoming_appointments
+FROM dbo.doctors d
+JOIN dbo.specialties s ON s.specialty_id = d.specialty_id
+JOIN dbo.appointments a ON a.doctor_id = d.doctor_id
+WHERE a.appointment_date >= GETDATE()
+  AND a.status IN (N'scheduled', N'confirmed')
+GROUP BY d.doctor_id, d.full_name, s.specialty_name
+ORDER BY upcoming_appointments DESC, d.full_name;
+""",
+    },
+    {
+        "id": "doctors_with_bookings",
+        "title": "Жазбасы бар дәрігерлер",
+        "category": "Қабылдаулар",
+        "description": "Алдағы белсенді жазбалардың саны мен ең жақын қабылдау уақытын көрсетеді.",
+        "sql": """
+SELECT d.doctor_id, d.full_name AS doctor_name,
+       s.specialty_name, COUNT(a.appointment_id) AS booking_count,
+       MIN(a.appointment_date) AS nearest_appointment
+FROM dbo.doctors d
+JOIN dbo.specialties s ON s.specialty_id = d.specialty_id
+JOIN dbo.appointments a ON a.doctor_id = d.doctor_id
+WHERE a.appointment_date >= GETDATE()
+  AND a.status IN (N'scheduled', N'confirmed')
+GROUP BY d.doctor_id, d.full_name, s.specialty_name
+ORDER BY booking_count DESC, nearest_appointment;
+""",
+    },
+    {
+        "id": "incoming_patients",
+        "title": "Алдағы уақытта келетін пациенттер",
+        "category": "Пациенттер",
+        "description": "Қазіргі уақыттан кейінгі жоспарланған және расталған қабылдаулардың толық тізімі.",
+        "sql": """
+SELECT a.appointment_id, a.appointment_date,
+       p.full_name AS patient_name, p.phone,
+       d.full_name AS doctor_name, a.reason, a.status
+FROM dbo.appointments a
+JOIN dbo.patients p ON p.patient_id = a.patient_id
+JOIN dbo.doctors d ON d.doctor_id = a.doctor_id
+WHERE a.appointment_date >= GETDATE()
+  AND a.status IN (N'scheduled', N'confirmed')
+ORDER BY a.appointment_date;
+""",
+    },
+    {
+        "id": "cancelled_patients",
+        "title": "Қабылдаудан бас тартқан пациенттер",
+        "category": "Пациенттер",
+        "description": "Күйі cancelled болған қабылдауларды пациент және дәрігер деректерімен шығарады.",
+        "sql": """
+SELECT a.appointment_id, a.appointment_date,
+       p.full_name AS patient_name, p.phone,
+       d.full_name AS doctor_name, a.reason
+FROM dbo.appointments a
+JOIN dbo.patients p ON p.patient_id = a.patient_id
+JOIN dbo.doctors d ON d.doctor_id = a.doctor_id
+WHERE a.status = N'cancelled'
+ORDER BY a.appointment_date DESC;
+""",
+    },
+    {
+        "id": "no_show_patients",
+        "title": "Қабылдауға келмеген пациенттер",
+        "category": "Пациенттер",
+        "description": "No-show күйі қойылған пациенттерді анықтайды.",
+        "sql": """
+SELECT a.appointment_id, a.appointment_date,
+       p.full_name AS patient_name, p.phone,
+       d.full_name AS doctor_name
+FROM dbo.appointments a
+JOIN dbo.patients p ON p.patient_id = a.patient_id
+JOIN dbo.doctors d ON d.doctor_id = a.doctor_id
+WHERE a.status = N'no_show'
+ORDER BY a.appointment_date DESC;
+""",
+    },
+    {
+        "id": "patients_without_visits",
+        "title": "Қабылдауы жоқ пациенттер",
+        "category": "Пациенттер",
+        "description": "Жүйеде тіркелген, бірақ ешбір қабылдауға жазылмаған пациенттер.",
+        "sql": """
+SELECT p.patient_id, p.full_name AS patient_name,
+       p.birth_date, p.phone, p.city
+FROM dbo.patients p
+WHERE NOT EXISTS (
+  SELECT 1 FROM dbo.appointments a
+  WHERE a.patient_id = p.patient_id
+)
+ORDER BY p.full_name;
+""",
+    },
+    {
+        "id": "busiest_doctors",
+        "title": "Ең көп қабылдауы бар 5 дәрігер",
+        "category": "Агрегация",
+        "description": "COUNT және GROUP BY арқылы дәрігерлер жүктемесін салыстырады.",
+        "sql": """
+SELECT TOP (5) d.doctor_id, d.full_name AS doctor_name,
+       s.specialty_name,
+       COUNT(a.appointment_id) AS appointment_count,
+       COUNT(DISTINCT a.patient_id) AS unique_patients
+FROM dbo.doctors d
+JOIN dbo.specialties s ON s.specialty_id = d.specialty_id
+LEFT JOIN dbo.appointments a ON a.doctor_id = d.doctor_id
+GROUP BY d.doctor_id, d.full_name, s.specialty_name
+ORDER BY appointment_count DESC, d.full_name;
+""",
+    },
+    {
+        "id": "status_summary",
+        "title": "Қабылдауларды күйі бойынша бөлу",
+        "category": "Агрегация",
+        "description": "Әр қабылдау күйінің санын есептеп, ең жиі кездесетінін жоғары шығарады.",
+        "sql": """
+SELECT status, COUNT(*) AS appointment_count
+FROM dbo.appointments
+GROUP BY status
+ORDER BY appointment_count DESC;
+""",
+    },
+    {
+        "id": "department_workload",
+        "title": "Бөлімдер бойынша жүктеме",
+        "category": "Бөлімдер",
+        "description": "Әр бөлімдегі дәрігерлер мен қабылдаулар санын салыстырады.",
+        "sql": """
+SELECT dp.department_name,
+       COUNT(DISTINCT d.doctor_id) AS doctor_count,
+       COUNT(a.appointment_id) AS appointment_count
+FROM dbo.departments dp
+LEFT JOIN dbo.doctors d ON d.department_id = dp.department_id
+LEFT JOIN dbo.appointments a ON a.doctor_id = d.doctor_id
+GROUP BY dp.department_id, dp.department_name
+ORDER BY appointment_count DESC, dp.department_name;
+""",
+    },
+    {
+        "id": "popular_diagnoses",
+        "title": "Ең жиі қойылған диагноздар",
+        "category": "Диагноздар",
+        "description": "Диагнозы толтырылған қабылдаулар бойынша жиілік есебін береді.",
+        "sql": """
+SELECT dg.diagnosis_code, dg.diagnosis_name,
+       COUNT(a.appointment_id) AS diagnosis_count
+FROM dbo.diagnoses dg
+LEFT JOIN dbo.appointments a ON a.diagnosis_id = dg.diagnosis_id
+GROUP BY dg.diagnosis_id, dg.diagnosis_code, dg.diagnosis_name
+ORDER BY diagnosis_count DESC, dg.diagnosis_name;
+""",
+    },
+)
 
 
 def create_app(test_config=None):
@@ -616,6 +815,39 @@ def create_app(test_config=None):
             busy_doctors=busy_doctors,
             status_summary=status_summary,
             department_summary=department_summary,
+        )
+
+    @app.route("/admin/sql-lab", methods=("GET", "POST"))
+    @roles_required("head_doctor")
+    def admin_sql_lab():
+        selected_id = request.values.get("query", SQL_LAB_QUERIES[0]["id"])
+        selected_query = next(
+            (item for item in SQL_LAB_QUERIES if item["id"] == selected_id),
+            SQL_LAB_QUERIES[0],
+        )
+        result_rows = None
+        result_columns = []
+        execution_ms = None
+        error_message = None
+
+        if request.method == "POST":
+            validate_csrf()
+            started_at = perf_counter()
+            try:
+                result_rows = db.fetch_all(selected_query["sql"])
+                result_columns = list(result_rows[0].keys()) if result_rows else []
+            except Exception as error:
+                error_message = str(error)
+            execution_ms = round((perf_counter() - started_at) * 1000, 2)
+
+        return render_template(
+            "admin/sql_lab.html",
+            queries=SQL_LAB_QUERIES,
+            selected_query=selected_query,
+            result_rows=result_rows,
+            result_columns=result_columns,
+            execution_ms=execution_ms,
+            error_message=error_message,
         )
 
     @app.errorhandler(403)

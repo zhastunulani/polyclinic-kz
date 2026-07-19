@@ -43,9 +43,19 @@ class PolyclinicAppTests(unittest.TestCase):
         response = self.login("basdariger", "Admin123!")
         self.assertEqual(response.status_code, 200)
         self.assertIn("Басқару панелі".encode("utf-8"), response.data)
-        for path in ("/admin/employees", "/admin/patients", "/admin/departments", "/admin/wards", "/admin/appointments", "/admin/reports"):
+        for path in ("/admin/employees", "/admin/patients", "/admin/departments", "/admin/wards", "/admin/appointments", "/admin/reports", "/admin/sql-lab"):
             with self.subTest(path=path):
                 self.assertEqual(self.client.get(path).status_code, 200)
+
+    def test_head_doctor_can_execute_predefined_sql_query(self):
+        response = self.login("basdariger", "Admin123!")
+        csrf = self.csrf_from(response)
+        result = self.client.post(
+            "/admin/sql-lab",
+            data={"csrf_token": csrf, "query": "all_doctors"},
+        )
+        self.assertEqual(result.status_code, 200)
+        self.assertIn(b"doctor_name", result.data)
 
     def test_doctor_is_restricted_to_doctor_area(self):
         self.login("dariger", "Doctor123!")
